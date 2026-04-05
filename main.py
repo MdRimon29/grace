@@ -1,5 +1,6 @@
 import os
 import io
+from typing import Optional
 import uuid
 from PIL import Image
 from google import genai
@@ -53,12 +54,6 @@ async def design(prompt:str = Form(...),image:UploadFile =File(...)
 
 
 
-
-
-
-
-
-
 OUTPUT_DIR = "images"
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
@@ -69,23 +64,27 @@ client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 async def test(
     prompt: str = Form(...),
     base_image: UploadFile = File(...),
-    reference_logo: UploadFile = File(...),
+    reference_logo: Optional[UploadFile] = File(None),
+    
 ):
     try:
         base_bytes = await base_image.read()
-        ref_bytes = await reference_logo.read()
+        if reference_logo is not None:
+            ref_bytes = await reference_logo.read()
 
         try:
             Image.open(io.BytesIO(base_bytes)).convert("RGB")
-            Image.open(io.BytesIO(ref_bytes))
+            if reference_logo is not None:
+                Image.open(io.BytesIO(ref_bytes))
         except Exception:
             raise HTTPException(400, detail="One or both uploaded files are not valid images")
 
         contents = [
             prompt.strip(),
             types.Part.from_bytes(data=base_bytes, mime_type=base_image.content_type),
-            types.Part.from_bytes(data=ref_bytes, mime_type=reference_logo.content_type)
         ]
+        if reference_logo is not None:
+            contents.append(types.Part.from_bytes(data=ref_bytes, mime_type=reference_logo.content_type))
 
         response = client.models.generate_content(
             model="gemini-2.5-flash-image",
@@ -93,7 +92,7 @@ async def test(
             config=types.GenerateContentConfig(
                 system_instruction=INSTRUCTION,
                 response_modalities=["Text", "Image"],
-                image_config=types.ImageConfig(aspect_ratio="1:1"),
+                image_config=types.ImageConfig(aspect_ratio="16:9"),
                 temperature=0.4,
                 max_output_tokens=2048
             )
