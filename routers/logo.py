@@ -40,3 +40,47 @@ async def generate_logo(
         raise
     except Exception as e:
         raise HTTPException(500, str(e))
+    
+
+
+
+
+
+#----------------- OPEN AI ------------------
+# from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+# from PIL import Image
+# import io, base64, os
+# from openai import OpenAI
+
+# app = FastAPI()
+# client = OpenAI()
+
+# @app.post("/")
+# async def design(prompt: str = Form(...), image: UploadFile = File(...)):
+#     try:
+#         read_file = await image.read()
+
+#         # Keep as PNG for edit input
+#         pil_image = Image.open(io.BytesIO(read_file)).convert("RGBA")
+#         png_buffer = io.BytesIO()
+#         pil_image.save(png_buffer, format="PNG")
+#         png_buffer.seek(0)
+
+#         response = client.images.edit(
+#             model="gpt-image-1.5",
+#             image=("image.png", png_buffer, "image/png"),
+#             prompt=prompt,
+#             size="1024x1024"
+#         )
+
+#         image_b64 = response.data[0].b64_json
+#         img_bytes = base64.b64decode(image_b64)
+
+#         os.makedirs("images", exist_ok=True)
+#         with open("images/gen_image.png", "wb") as f:
+#             f.write(img_bytes)
+
+#         return {"message": "Image generated successfully"}
+
+#     except Exception as e:
+#         raise HTTPException(status_code=500, detail=f"Processing failed: {str(e)}")
