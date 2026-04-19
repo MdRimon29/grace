@@ -48,11 +48,16 @@ async def generate(
             pil = Image.open(io.BytesIO(part.inline_data.data))
             buf = io.BytesIO()
             pil.save(buf, format="PNG")
+
             img_bytes = buf.getvalue()
             images.append(img_bytes)
 
             # ---- save to artifacts/ ----
             save_name = filename if i == 0 else f"{os.path.splitext(filename)[0]}_{i}.png"
-            with open(os.path.join(OUTPUT_DIR, save_name), "wb") as f:
+            save_path = os.path.join(OUTPUT_DIR, save_name)
+
+            with open(save_path, "wb") as f:
                 f.write(img_bytes)
-    return images
+            # with open(os.path.join(OUTPUT_DIR, save_name), "wb") as f:
+            #     f.write(img_bytes)
+    return images, filename
