@@ -13,33 +13,75 @@ Additional logo rules:
 - Respect brand colors/fonts if provided.
 """
 
+
+
 @router.post("/generate", summary="Generate a logo from text + optional reference")
 async def generate_logo(
-    prompt: str = Form(..., description="Brand name, style, colors, concept"),
-    reference_image: UploadFile = File(None, description="Optional style/brand reference"),
+    prompt: str = Form(...),
+    reference_image: UploadFile = File(None),
 ):
     try:
         contents = [prompt]
+
         if reference_image:
             ref_bytes = await reference_image.read()
             contents.append(build_image_part(ref_bytes, reference_image.content_type))
 
-        images = await generate(contents, LOGO_SYSTEM, aspect_ratio="1:1", temperature=0.6, filename=make_output_filename(reference_image.filename if reference_image else "logo.png"))
+        images, filename = await generate(
+            contents,
+            LOGO_SYSTEM,
+            aspect_ratio="1:1",
+            temperature=0.6,
+            filename=make_output_filename(
+                reference_image.filename if reference_image else "logo.png"
+            )
+        )
+
+
         if not images:
             raise HTTPException(500, "No logo generated")
-        
-        output_name = make_output_filename(reference_image.filename if reference_image else "logo.png")
-        return Response(
-            content=images[0],
-            media_type="image/png",
-            headers={"Content-Disposition": f"attachment; filename={output_name}"}
-        )
-        #return Response(content=images[0], media_type="image/png")
+
+        return {
+            "image_url": f"http://localhost:8000/images/{filename}"
+        }
 
     except HTTPException:
         raise
     except Exception as e:
         raise HTTPException(500, str(e))
+
+
+
+
+#------------------ If need to stored locally ----------------------
+
+# @router.post("/generate", summary="Generate a logo from text + optional reference")
+# async def generate_logo(
+#     prompt: str = Form(..., description="Brand name, style, colors, concept"),
+#     reference_image: UploadFile = File(None, description="Optional style/brand reference"),
+# ):
+#     try:
+#         contents = [prompt]
+#         if reference_image:
+#             ref_bytes = await reference_image.read()
+#             contents.append(build_image_part(ref_bytes, reference_image.content_type))
+
+#         images = await generate(contents, LOGO_SYSTEM, aspect_ratio="1:1", temperature=0.6, filename=make_output_filename(reference_image.filename if reference_image else "logo.png"))
+#         if not images:
+#             raise HTTPException(500, "No logo generated")
+        
+#         output_name = make_output_filename(reference_image.filename if reference_image else "logo.png")
+#         return Response(
+#             content=images[0],
+#             media_type="image/png",
+#             headers={"Content-Disposition": f"attachment; filename={output_name}"}
+#         )
+#         #return Response(content=images[0], media_type="image/png")
+
+#     except HTTPException:
+#         raise
+#     except Exception as e:
+#         raise HTTPException(500, str(e))
     
 
 

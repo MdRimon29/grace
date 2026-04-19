@@ -1,8 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from routers import edit, logo, campaign
+from fastapi.staticfiles import StaticFiles
+
 
 app = FastAPI(title="AI Design API", version="1.0.0")
+
+app.mount("/images", StaticFiles(directory="artifacts"), name="images")
 
 app.add_middleware(
     CORSMiddleware,
