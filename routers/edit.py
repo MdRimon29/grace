@@ -2,16 +2,19 @@ from fastapi import APIRouter, File, UploadFile, Form, HTTPException
 from fastapi.responses import Response
 from services.gemini import generate, build_image_part, make_output_filename
 from instruction import INSTRUCTION
+from fastapi import Request
 
 router = APIRouter(prefix="/edit", tags=["edit"])
 
 
 @router.post("/area", summary="Circle a region and edit (color/text/object)")
 async def edit_area(
+    request: Request,
     prompt: str = Form(...),
     base_image: UploadFile = File(...),
     mask_image: UploadFile = File(None),
 ):
+    
     try:
         base_bytes = await base_image.read()
 
@@ -37,9 +40,14 @@ async def edit_area(
         if not images:
             raise HTTPException(500, "No image returned from model")
 
+        base_url = str(request.base_url)
         return {
-            "image_url": f"http://localhost:8000/images/{filename}"
+            "image_url": f"{base_url}images/{filename}"
         }
+
+        # return {
+        #     "image_url": f"http://localhost:8000/images/{filename}"
+        # }
 
     except HTTPException:
         raise

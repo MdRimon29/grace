@@ -2,6 +2,8 @@ from fastapi import APIRouter, Form, HTTPException, UploadFile, File
 from fastapi.responses import Response
 from services.gemini import generate, build_image_part, make_output_filename
 from instruction import INSTRUCTION
+from fastapi import Request
+import traceback
 
 router = APIRouter(prefix="/logo", tags=["logo"])
 
@@ -17,6 +19,7 @@ Additional logo rules:
 
 @router.post("/generate", summary="Generate a logo from text + optional reference")
 async def generate_logo(
+    request: Request,
     prompt: str = Form(...),
     reference_image: UploadFile = File(None),
 ):
@@ -41,13 +44,18 @@ async def generate_logo(
         if not images:
             raise HTTPException(500, "No logo generated")
 
+        base_url = str(request.base_url)
         return {
-            "image_url": f"http://localhost:8000/images/{filename}"
+            "image_url": f"{base_url}images/{filename}"
         }
+        # return {
+        #     "image_url": f"http://localhost:8000/images/{filename}"
+        # }
 
     except HTTPException:
         raise
     except Exception as e:
+        traceback.print_exc()
         raise HTTPException(500, str(e))
 
 

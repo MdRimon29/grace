@@ -1,8 +1,11 @@
+from cmath import e
 from fastapi import APIRouter, Form, HTTPException, UploadFile, File
 from fastapi.responses import StreamingResponse
 from services.gemini import generate, build_image_part
 from instruction import INSTRUCTION
 import asyncio, io, zipfile, os
+from fastapi import Request
+import traceback
 
 router = APIRouter(prefix="/campaign", tags=["campaign"])
 
@@ -30,13 +33,23 @@ async def _generate_one(
             temperature=0.7,
             filename=f"{brand_name}_gemini_{index+1:02d}.png"   
         )
-        return index, images[0] if images else None
+        # return index, images[0] if images else None
+        return index, normalize_image(images[0]) if images else None
     except Exception:
+        print(f"[generate error] index={index} error={e}")
         return index, None
+
+
+def normalize_image(data):
+    # unwrap nested structures safely
+    while isinstance(data, list) and len(data) > 0:
+        data = data[0]
+    return data
 
 
 @router.post("/generate", summary="Generate Instagram campaign images (returns ZIP)")
 async def generate_campaign(
+    request: Request,
     prompt: str = Form(...),
     brand_image: UploadFile = File(None),
     count: int = Form(30, ge=1, le=30),
@@ -65,9 +78,30 @@ async def generate_campaign(
         zip_buf = io.BytesIO()
         with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
             for idx, img_bytes in sorted(results):
-                if img_bytes:
-                    zf.writestr(f"{brand_name}_gemini_{idx+1:02d}.png", img_bytes)
+                if not img_bytes:
+                    continue
+
+                img_bytes = normalize_image(img_bytes)
+
+                # ensure bytes compatibility
+                if isinstance(img_bytes, memoryview):
+                    img_bytes = img_bytes.tobytes()
+
+                if not isinstance(img_bytes, (bytes, bytearray)):
+                    continue
+
+                zf.writestr(
+                    f"{brand_name}_gemini_{idx+1:02d}.png",
+                    img_bytes
+                )
+
         zip_buf.seek(0)
+        # zip_buf = io.BytesIO()
+        # with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        #     for idx, img_bytes in sorted(results):
+        #         if img_bytes:
+        #             zf.writestr(f"{brand_name}_gemini_{idx+1:02d}.png", img_bytes)
+        # zip_buf.seek(0)
 
         return StreamingResponse(
             zip_buf,
@@ -78,4 +112,5 @@ async def generate_campaign(
     except HTTPException:
         raise
     except Exception as e:
+        traceback.print_exc()
         raise HTTPException(500, str(e))
