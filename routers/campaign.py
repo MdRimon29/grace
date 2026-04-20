@@ -1,3 +1,4 @@
+from cmath import e
 from fastapi import APIRouter, Form, HTTPException, UploadFile, File
 from fastapi.responses import StreamingResponse
 from services.gemini import generate, build_image_part
