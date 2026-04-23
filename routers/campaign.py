@@ -1,4 +1,3 @@
-from cmath import e
 from fastapi import APIRouter, Form, HTTPException, UploadFile, File
 from fastapi.responses import StreamingResponse
 from services.gemini import generate, build_image_part
@@ -35,7 +34,8 @@ async def _generate_one(
         )
         # return index, images[0] if images else None
         return index, normalize_image(images[0]) if images else None
-    except Exception:
+    except Exception as e:
+        # print(f"[generate error] index={index} error={e}")
         print(f"[generate error] index={index} error={e}")
         return index, None
 
