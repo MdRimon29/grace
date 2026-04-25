@@ -1,4 +1,4 @@
-# GracePerman AI Design API
+# Grace AI Design API
 
 A FastAPI backend for AI-powered image editing, logo generation, and campaign asset creation using Google Gemini image models.
 
